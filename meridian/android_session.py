@@ -169,6 +169,7 @@ class AndroidSession:
         self.lens_x = 0.5
         self.lens_y = 0.5
         self.lens_radius = LENS_RADIUS_DEFAULT
+        self.category: str | None = None
         self.skip_pressure = 0.0
         self.explicit_ids: list[int] = []
         self.queue_ids: list[int] = []
@@ -248,6 +249,9 @@ class AndroidSession:
             self.mode = Mode(str(data.get("mode") or "wander"))
         except ValueError:
             self.mode = Mode.WANDER
+        self.category = str(data.get("category") or "") or None
+        if self.category not in {"exploration", "mystery", "social", "combat", "epic"}:
+            self.category = None
         self.lens_x = _clip01(data.get("lens_x", 0.5))
         self.lens_y = _clip01(data.get("lens_y", 0.5))
         self.lens_radius = max(
@@ -267,6 +271,7 @@ class AndroidSession:
             return
         payload = {
             "mode": self.mode.value,
+            "category": self.category,
             "lens_x": self.lens_x,
             "lens_y": self.lens_y,
             "lens_radius": self.lens_radius,
@@ -314,6 +319,20 @@ class AndroidSession:
             self._renew_streak = 0
         self._save_ui_state()
         # Lite: skip matrix "why" strings — map/matrix still reclassify for the new lens.
+        return self.snapshot(lite=True)
+
+    def set_category(self, category: str, x: float, y: float, radius: float | None = None) -> dict:
+        allowed = {"exploration", "mystery", "social", "combat", "epic"}
+        if category not in allowed:
+            raise ValueError(f"unknown RPG category: {category}")
+        self.category = category
+        self.lens_x = _clip01(x)
+        self.lens_y = _clip01(y)
+        if radius is not None:
+            self.lens_radius = max(LENS_RADIUS_MIN, min(LENS_RADIUS_MAX, float(radius)))
+        self._queue_stale = True
+        self._renew_streak = 0
+        self._save_ui_state()
         return self.snapshot(lite=True)
 
     def set_mode(self, mode: str) -> dict:
@@ -892,6 +911,7 @@ class AndroidSession:
             self.lens_y,
             self.lens_radius * scale,
             self.skip_pressure,
+            category=self.category,
         )
 
     def _current_track(self) -> Track | None:
