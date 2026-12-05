@@ -181,6 +181,11 @@ class SessionViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMode(mode: String) = call("set_mode", JSONObject().put("mode", mode))
 
+    fun setCategory(category: String, x: Float, y: Float, radius: Float) = call(
+        "set_category",
+        JSONObject().put("category", category).put("x", x.toDouble()).put("y", y.toDouble()).put("radius", radius.toDouble()),
+    )
+
     fun play(id: Int) {
         val local = findTrack(id)
         // Single-flight: a newer tap cancels an in-flight older play.
