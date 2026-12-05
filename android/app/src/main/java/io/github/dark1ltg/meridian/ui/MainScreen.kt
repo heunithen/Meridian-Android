@@ -95,6 +95,7 @@ fun MainScreen(
         onMode = vm::setMode,
         onSearch = vm::search,
         onLens = vm::setLens,
+        onCategory = vm::setCategory,
         onPlay = vm::play,
         onPin = vm::pin,
         onLove = vm::love,
@@ -125,6 +126,7 @@ fun MainScreen(
     onMode: (String) -> Unit = {},
     onSearch: (String) -> Unit = {},
     onLens: (Float, Float, Float) -> Unit = { _, _, _ -> },
+    onCategory: (String, Float, Float, Float) -> Unit = { _, _, _, _ -> },
     onPlay: (Int) -> Unit = {},
     onPin: (Int, Float, Float) -> Unit = { _, _, _ -> },
     onLove: (Int) -> Unit = {},
@@ -193,7 +195,7 @@ fun MainScreen(
         if (tab == AppTab.Map) {
             RoleMusicHome(
                 ui = ui,
-                onSelectCategory = onLens,
+                onSelectCategory = onCategory,
                 onPlayContext = onPlayContext,
                 onOpenPlayer = { overlay = Overlay.NowPlaying },
                 onTogglePlay = onTogglePlay,
