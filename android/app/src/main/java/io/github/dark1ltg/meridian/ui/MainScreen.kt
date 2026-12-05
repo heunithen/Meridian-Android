@@ -687,7 +687,7 @@ internal fun MiniPlayer(
 }
 
 @Composable
-private fun BottomNav(tab: AppTab, onTab: (AppTab) -> Unit) {
+internal fun BottomNav(tab: AppTab, onTab: (AppTab) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
