@@ -239,6 +239,82 @@ def _apply_now_urgency_overlay(ranked: list[RankedTrack], explicit_ids: set[int]
         best.quadrant = Quadrant.NOW
 
 
+def _band_fit(value: float | None, low: float, high: float) -> float:
+    if value is None:
+        return 0.5
+    value = float(value)
+    if low <= value <= high:
+        return 1.0
+    span = max(0.12, high - low)
+    return max(0.0, 1.0 - min(abs(value - low), abs(value - high)) / span)
+
+
+def category_affinity(track: Track, category: str | None) -> float:
+    """Estimate fit for an RPG scene from existing offline acoustic features and tags.
+
+    This is a transparent heuristic, not a learned instrument/key classifier.
+    Missing features stay neutral so incomplete analyses are not automatically excluded.
+    """
+    if not category:
+        return 0.5
+    genre = (getattr(track, "genre", "") or "").lower()
+    bpm = getattr(track, "bpm", None)
+    energy = float(getattr(track, "energy", 0.5) or 0.5)
+    valence = float(getattr(track, "valence", 0.5) or 0.5)
+    brightness = getattr(track, "brightness", None)
+    flux = getattr(track, "acoustic_flux", None)
+    tonal = getattr(track, "timbre_flag", None) == "tonal"
+    noisy = getattr(track, "timbre_flag", None) == "noisy"
+    shape = (getattr(track, "shape_note", "") or "").lower()
+
+    def tags(*words: str) -> float:
+        return 1.0 if any(word in genre for word in words) else 0.5
+
+    if category == "exploration":
+        acoustic = (
+            0.35 * _band_fit(energy, 0.16, 0.58)
+            + 0.25 * _band_fit(bpm, 48, 118)
+            + 0.20 * _band_fit(brightness, 0.18, 0.68)
+            + 0.20 * (1.0 if tonal else 0.5 if not noisy else 0.15)
+        )
+        return 0.78 * acoustic + 0.22 * tags("ambient", "folk", "acoustic", "classical", "soundtrack", "score", "new age")
+    if category == "mystery":
+        acoustic = (
+            0.30 * _band_fit(energy, 0.08, 0.48)
+            + 0.25 * _band_fit(valence, 0.08, 0.55)
+            + 0.25 * _band_fit(brightness, 0.05, 0.42)
+            + 0.20 * (1.0 if tonal or noisy else 0.5)
+        )
+        return 0.78 * acoustic + 0.22 * tags("ambient", "dark", "gothic", "classical", "soundtrack", "score", "drone", "horror")
+    if category == "social":
+        acoustic = (
+            0.30 * _band_fit(valence, 0.42, 0.88)
+            + 0.25 * _band_fit(energy, 0.22, 0.68)
+            + 0.25 * _band_fit(bpm, 72, 136)
+            + 0.20 * _band_fit(brightness, 0.25, 0.78)
+        )
+        return 0.76 * acoustic + 0.24 * tags("jazz", "folk", "blues", "acoustic", "soul", "bossa", "tavern", "world")
+    if category == "combat":
+        acoustic = (
+            0.35 * _band_fit(energy, 0.58, 1.0)
+            + 0.25 * _band_fit(bpm, 100, 190)
+            + 0.20 * _band_fit(flux, 0.20, 1.0)
+            + 0.10 * (1.0 if noisy else 0.5 if not tonal else 0.2)
+            + 0.10 * (1.0 if shape in {"drop", "build"} else 0.5)
+        )
+        return 0.80 * acoustic + 0.20 * tags("metal", "rock", "punk", "electronic", "industrial", "orchestral", "soundtrack", "score", "battle")
+    if category == "epic":
+        acoustic = (
+            0.25 * _band_fit(energy, 0.42, 0.90)
+            + 0.20 * _band_fit(valence, 0.28, 0.78)
+            + 0.20 * _band_fit(brightness, 0.28, 0.85)
+            + 0.20 * (1.0 if tonal else 0.5)
+            + 0.15 * (1.0 if shape == "build" else 0.5)
+        )
+        return 0.78 * acoustic + 0.22 * tags("soundtrack", "score", "classical", "orchestral", "symphonic", "epic", "metal")
+    return 0.5
+
+
 def classify(tracks: list[Track], ctx: Context, explicit_ids: set[int]) -> list[RankedTrack]:
     """Map tracks onto the Eisenhower grid from the mood-lens neighborhood.
 
@@ -260,7 +336,9 @@ def classify(tracks: list[Track], ctx: Context, explicit_ids: set[int]) -> list[
     distances: list[float] = []
     for track in tracks:
         dist = hypot(track.valence - target_x, track.energy - target_y)
-        fit = _gauss(dist, radius)
+        mood_fit = _gauss(dist, radius)
+        scene_fit = category_affinity(track, ctx.category)
+        fit = mood_fit if not ctx.category else (0.28 * mood_fit + 0.72 * scene_fit)
         plays = int(track.play_count or 0)
         skips = int(track.skip_count or 0)
         total = max(1, plays + skips)
