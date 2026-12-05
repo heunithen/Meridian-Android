@@ -20,6 +20,7 @@ _METHODS = {
     "ensure": lambda p: _SESSION.ensure(p["data_dir"]),
     "snapshot": lambda _p: _SESSION.snapshot(),
     "set_lens": lambda p: _SESSION.set_lens(p["x"], p["y"], p.get("radius")),
+    "set_category": lambda p: _SESSION.set_category(p["category"], p["x"], p["y"], p.get("radius")),
     "set_mode": lambda p: _SESSION.set_mode(p["mode"]),
     "renew_queue": lambda _p: _SESSION.renew_queue(),
     "play_context": lambda _p: _SESSION.play_context(),
