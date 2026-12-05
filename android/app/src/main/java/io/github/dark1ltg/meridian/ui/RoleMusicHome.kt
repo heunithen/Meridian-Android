@@ -117,7 +117,6 @@ internal fun RoleMusicHome(
                     modifier = Modifier.fillMaxWidth().clickable {
                         selected = category.id
                         onSelectCategory(category.id, category.x, category.y, 0.24f)
-                        onPlayContext()
                     },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
