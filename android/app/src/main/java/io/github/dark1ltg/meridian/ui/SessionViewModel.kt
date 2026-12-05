@@ -181,10 +181,19 @@ class SessionViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMode(mode: String) = call("set_mode", JSONObject().put("mode", mode))
 
-    fun setCategory(category: String, x: Float, y: Float, radius: Float) = call(
-        "set_category",
-        JSONObject().put("category", category).put("x", x.toDouble()).put("y", y.toDouble()).put("radius", radius.toDouble()),
-    )
+    fun selectCategoryAndPlayContext(category: String, x: Float, y: Float, radius: Float) {
+        viewModelScope.launch {
+            ensureBoot()
+            val payload = JSONObject()
+                .put("category", category)
+                .put("x", x.toDouble())
+                .put("y", y.toDouble())
+                .put("radius", radius.toDouble())
+            val selected = withContext(Dispatchers.IO) { engine.call("set_category", payload) }
+            applySnap(selected)
+            playContextNow()
+        }
+    }
 
     fun play(id: Int) {
         val local = findTrack(id)
@@ -360,21 +369,25 @@ class SessionViewModel(app: Application) : AndroidViewModel(app) {
     fun playContext() {
         viewModelScope.launch {
             ensureBoot()
-            flushPendingLens()
-            val synced = withContext(Dispatchers.IO) { engine.call("play_context") }
-            applySnap(synced)
-            val start = synced.queue.getOrNull(synced.queueIndex)
-                ?: synced.queue.firstOrNull()
-                ?: synced.now.firstOrNull()
-                ?: synced.stars.firstOrNull()
-                ?: return@launch
-            val loaded = player.player?.currentMediaItem?.mediaId?.toIntOrNull()
-            if (loaded == start.id && (player.player?.mediaItemCount ?: 0) > 0) {
-                if (player.player?.isPlaying != true) player.toggle()
-                return@launch
-            }
-            play(start.id)
+            playContextNow()
         }
+    }
+
+    private suspend fun playContextNow() {
+        flushPendingLens()
+        val synced = withContext(Dispatchers.IO) { engine.call("play_context") }
+        applySnap(synced)
+        val start = synced.queue.getOrNull(synced.queueIndex)
+            ?: synced.queue.firstOrNull()
+            ?: synced.now.firstOrNull()
+            ?: synced.stars.firstOrNull()
+            ?: return
+        val loaded = player.player?.currentMediaItem?.mediaId?.toIntOrNull()
+        if (loaded == start.id && (player.player?.mediaItemCount ?: 0) > 0) {
+            if (player.player?.isPlaying != true) player.toggle()
+            return
+        }
+        play(start.id)
     }
 
     /** Fresh context queue from the current listen matrix (desktop Renew Queue). */
