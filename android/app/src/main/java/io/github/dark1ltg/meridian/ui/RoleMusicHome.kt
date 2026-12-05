@@ -69,7 +69,7 @@ private val roleMusicCategories = listOf(
 @Composable
 internal fun RoleMusicHome(
     ui: UiState,
-    onSelectCategory: (Float, Float, Float) -> Unit,
+    onSelectCategory: (String, Float, Float, Float) -> Unit,
     onPlayContext: () -> Unit,
     onOpenPlayer: () -> Unit,
     onTogglePlay: () -> Unit,
@@ -116,7 +116,7 @@ internal fun RoleMusicHome(
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable {
                         selected = category.id
-                        onSelectCategory(category.x, category.y, 0.24f)
+                        onSelectCategory(category.id, category.x, category.y, 0.24f)
                         onPlayContext()
                     },
                     shape = RoundedCornerShape(16.dp),
