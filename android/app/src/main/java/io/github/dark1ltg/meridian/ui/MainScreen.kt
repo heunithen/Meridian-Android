@@ -191,11 +191,9 @@ fun MainScreen(
     Box(Modifier.fillMaxSize()) {
         if (tab != AppTab.Map) Sky()
         if (tab == AppTab.Map) {
-            MapTab(
+            RoleMusicHome(
                 ui = ui,
-                onLens = onLens,
-                onPlay = onPlay,
-                onPin = pinWithFlash,
+                onSelectCategory = onLens,
                 onPlayContext = onPlayContext,
                 onOpenPlayer = { overlay = Overlay.NowPlaying },
                 onTogglePlay = onTogglePlay,
@@ -207,12 +205,9 @@ fun MainScreen(
                     onToggleSearch()
                 },
                 onTab = { tab = it },
-                onCancelJob = onCancelJob,
-                onScan = onScan,
-                onAnalyze = onAnalyze,
                 onAddFolder = onAddFolder,
                 onIndexAll = onIndexAll,
-                onRecoverAudioAccess = onRecoverAudioAccess,
+                onAnalyze = onAnalyze,
             )
         } else {
             Column(
