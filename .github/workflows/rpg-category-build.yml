@@ -55,9 +55,14 @@ jobs:
       - name: Configure local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 
+      - name: Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew :app:assembleDebug -Pabi=arm64-v8a --no-daemon
+        run: gradle :app:assembleDebug -Pabi=arm64-v8a --no-daemon
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
