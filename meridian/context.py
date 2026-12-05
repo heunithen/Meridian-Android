@@ -48,6 +48,7 @@ class Context:
     lens_x: float
     lens_y: float
     lens_radius: float
+    category: str | None = None
 
     @property
     def band_label(self) -> str:
@@ -99,6 +100,7 @@ def make_context(
     lens_y: float,
     lens_radius: float,
     skip_pressure: float,
+    category: str | None = None,
 ) -> Context:
     hour = current_hour()
     return Context(
@@ -109,4 +111,5 @@ def make_context(
         lens_x=lens_x,
         lens_y=lens_y,
         lens_radius=lens_radius,
+        category=category,
     )
