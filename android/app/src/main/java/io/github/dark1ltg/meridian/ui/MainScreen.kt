@@ -95,7 +95,7 @@ fun MainScreen(
         onMode = vm::setMode,
         onSearch = vm::search,
         onLens = vm::setLens,
-        onCategory = vm::setCategory,
+        onCategory = vm::selectCategoryAndPlayContext,
         onPlay = vm::play,
         onPin = vm::pin,
         onLove = vm::love,
